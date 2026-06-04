@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Safety KPI Dashboard - FAIR AND FAST LOGI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    .nav-active { @apply bg-blue-700 text-white; }
+    .page { display: none; }
+    .page-active { display: block; }
+    .score-high { background: #ef4444; color: white; }
+    .score-med { background: #f59e0b; color: white; }
+    .score-low { background: #22c55e; color: white; }
+    .history-row { display: none; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; }
+    .modal-content { max-width: 420px; }
+    .input-error { border-color: #ef4444 !important; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2); }
+  </style>
+</head>
+<body class="bg-gray-100">
+
+  <!-- Top Navigation -->
+  <nav class="bg-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-8">
+        <h1 class="text-2xl font-bold text-blue-700">Safety KPI</h1>
+        <div class="flex gap-2">
+          <button onclick="showPage('dashboard')" class="nav-btn px-5 py-2 rounded-lg text-sm font-medium" id="btn-dashboard">Dashboard</button>
+          <button onclick="showPage('violations')" class="nav-btn px-5 py-2 rounded-lg text-sm font-medium" id="btn-violations">Violations</button>
+          <button onclick="showPage('drivers')" class="nav-btn px-5 py-2 rounded-lg text-sm font-medium" id="btn-drivers">Drivers List</button>
+          <button onclick="showPage('dispatch')" class="nav-btn px-5 py-2 rounded-lg text-sm font-medium" id="btn-dispatch">Dispatches List</button>
+        </div>
+      </div>
+      <button onclick="alert('Logged in as Safety Team')" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-sm font-medium">
+        Safety Login
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== DASHBOARD PAGE ==================== -->
+  <div id="dashboard" class="page max-w-7xl mx-auto px-6 py-8">
+    <h2 class="text-3xl font-bold mb-8">Dashboard</h2>
+    <div class="bg-white p-8 rounded-3xl shadow text-center text-gray-500 py-20">
+      Dashboard content will be added later...
+    </div>
+  </div>
+
+  <!-- ==================== VIOLATIONS MANAGEMENT PAGE ==================== -->
+  <div id="violations" class="page page-active max-w-7xl mx-auto px-6 py-8">
+    <h2 class="text-3xl font-bold mb-8">Violations Management</h2>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- LEFT: Record Violation -->
+      <div class="bg-white p-8 rounded-3xl shadow">
+        <h3 class="text-xl font-semibold mb-6 flex items-center gap-2">
+          <i class="fas fa-plus-circle text-red-600"></i> Record New Violation
+        </h3>
+        
+        <form id="violation-form" onsubmit="submitViolation(event)">
+          <div>
+            <label class="block text-sm font-medium mb-2">Search & Select Driver <span class="text-red-500">*</span></label>
+            <input type="text" id="driver-search" placeholder="Type driver name..." 
+                   class="w-full border rounded-xl px-4 py-3" onkeyup="filterDriverSuggestions()" autocomplete="off">
+            <div id="driver-suggestions" class="hidden border rounded-xl mt-1 bg-white shadow-lg max-h-60 overflow-auto"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-6 mt-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Truck Number <span class="text-red-500">*</span></label>
+              <input type="text" id="truck" class="w-full border rounded-xl px-4 py-3">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Dispatch <span class="text-red-500">*</span></label>
+              <input type="text" id="dispatch" class="w-full border rounded-xl px-4 py-3">
+            </div>
+          </div>
+
+          <div class="mt-6">
+            <label class="block text-sm font-medium mb-2">Company <span class="text-red-500">*</span></label>
+            <input type="text" id="company" class="w-full border rounded-xl px-4 py-3">
+          </div>
+
+          <div class="mt-6">
+            <label class="block text-sm font-medium mb-2">FMCSA Category</label>
+            <select id="category" class="w-full border rounded-xl px-4 py-3">
+              <option>Unsafe Driving</option>
+              <option>Vehicle Maintenance</option>
+              <option>HOS Compliance</option>
+              <option>Controlled Substances</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="mt-6">
+            <label class="block text-sm font-medium mb-2">Description / Note <span class="text-red-500">*</span></label>
+            <textarea id="description" rows="3" class="w-full border rounded-xl px-4 py-3"></textarea>
+          </div>
+
+          <div class="grid grid-cols-3 gap-6 mt-6">
+            <div>
+              <label class="block text-sm font-medium mb-2">Base Points</label>
+              <input type="number" id="points" value="10" class="w-full border rounded-xl px-4 py-3" oninput="updatePointsPreview()">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Inspection?</label>
+              <select id="inspection" class="w-full border rounded-xl px-4 py-3" onchange="updatePointsPreview()">
+                <option value="no">No</option>
+                <option value="yes">Yes (×3)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-2">Final Points</label>
+              <input type="text" id="final-points" value="10" readonly class="w-full border rounded-xl px-4 py-3 bg-gray-50 font-bold">
+            </div>
+          </div>
+
+          <button type="submit" class="mt-8 w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-2xl font-medium text-lg">
+            Record Violation
+          </button>
+        </form>
+      </div>
+
+      <!-- RIGHT: Apply Correction -->
+      <div class="bg-white p-8 rounded-3xl shadow">
+        <h3 class="text-xl font-semibold mb-6 flex items-center gap-2">
+          <i class="fas fa-wrench text-green-600"></i> Apply Correction
+        </h3>
+        
+        <div class="mb-6">
+          <label class="block text-sm font-medium mb-2">Search Violation</label>
+          <input type="text" id="violation-search" placeholder="Type driver or ID..." 
+                 class="w-full border rounded-xl px-4 py-3" onkeyup="filterViolationSuggestions()">
+          <div id="violation-suggestions" class="hidden border rounded-xl mt-1 bg-white shadow-lg max-h-60 overflow-auto"></div>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium mb-2">Corrective Action</label>
+          <select id="action-type" class="w-full border rounded-xl px-4 py-3">
+            <option>Retraining Completed</option>
+            <option>Driver Charged / Warning</option>
+            <option>Coaching Session</option>
+            <option>Maintenance Issue Fixed</option>
+            <option>Other Corrective Action</option>
+          </select>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium mb-2">Description of Action</label>
+          <textarea id="corr-desc" rows="3" class="w-full border rounded-xl px-4 py-3"></textarea>
+        </div>
+
+        <div class="mt-6">
+          <label class="block text-sm font-medium mb-2">Points to Reduce</label>
+          <input type="number" id="corr-points" value="5" class="w-full border rounded-xl px-4 py-3">
+        </div>
+
+        <button onclick="applyCorrection()" class="mt-8 w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-2xl font-medium text-lg">
+          Apply Correction (- Points)
+        </button>
+      </div>
+    </div>
+
+    <!-- ALL RECORDED VIOLATIONS -->
+    <div class="mt-12">
+      <h3 class="text-2xl font-semibold mb-6">All Recorded Violations <span class="text-sm font-normal text-gray-500">(Click row to expand history)</span></h3>
+      <div class="bg-white rounded-3xl shadow overflow-hidden">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="p-5 text-left w-12"></th>
+              <th class="p-5 text-left">Violation ID</th>
+              <th class="p-5 text-left">Date</th>
+              <th class="p-5 text-left">Driver</th>
+              <th class="p-5 text-left">Truck</th>
+              <th class="p-5 text-left">Dispatch</th>
+              <th class="p-5 text-left">Company</th>
+              <th class="p-5 text-left">Violation</th>
+              <th class="p-5 text-left">Current Points</th>
+              <th class="p-5 text-left">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="all-violations-body" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DRIVERS LIST PAGE ==================== -->
+  <div id="drivers" class="page max-w-7xl mx-auto px-6 py-8">
+    <div class="flex justify-between items-center mb-8">
+      <h2 class="text-3xl font-bold">Drivers List</h2>
+      <button onclick="showAddDriverModal()" 
+              class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-2xl flex items-center gap-2">
+        <i class="fas fa-plus"></i> Add New Driver
+      </button>
+    </div>
+    
+    <div class="bg-white rounded-3xl shadow overflow-hidden">
+      <table class="w-full">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="p-5 text-left">Driver</th>
+            <th class="p-5 text-left">Truck</th>
+            <th class="p-5 text-left">Dispatch</th>
+            <th class="p-5 text-left">Company</th>
+            <th class="p-5 text-left font-bold">TOTAL POINTS</th>
+          </tr>
+        </thead>
+        <tbody id="drivers-body" class="divide-y"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ==================== DISPATCHES LIST PAGE ==================== -->
+  <div id="dispatch" class="page max-w-7xl mx-auto px-6 py-8">
+    <h2 class="text-3xl font-bold mb-8">Dispatches List</h2>
+    <div class="bg-white p-8 rounded-3xl shadow text-center text-gray-500 py-20">
+      Dispatches content will be added later...
+    </div>
+  </div>
+
+  <!-- Add Driver Modal -->
+  <div id="add-driver-modal" class="modal">
+    <div class="modal-content bg-white rounded-3xl p-8 shadow-xl">
+      <h3 class="text-2xl font-bold mb-6">Add New Driver</h3>
+      <div class="space-y-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Driver Name</label>
+          <input type="text" id="new-driver-name" class="w-full border rounded-xl px-4 py-3">
+        </div>
+        <div class="grid grid-cols-2 gap-6">
+          <div>
+            <label class="block text-sm font-medium mb-2">Truck Number</label>
+            <input type="text" id="new-truck" class="w-full border rounded-xl px-4 py-3">
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Dispatch</label>
+            <input type="text" id="new-dispatch-search" placeholder="Search dispatch..." 
+                   class="w-full border rounded-xl px-4 py-3" onkeyup="filterDispatchSuggestionsForAdd()">
+            <div id="new-dispatch-suggestions" class="hidden border rounded-xl mt-1 bg-white shadow-lg max-h-60 overflow-auto"></div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Company</label>
+          <input type="text" id="new-company" class="w-full border rounded-xl px-4 py-3">
+        </div>
+      </div>
+      <div class="flex gap-4 mt-8">
+        <button onclick="addNewDriver()" class="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-medium">Add Driver</button>
+        <button onclick="hideAddDriverModal()" class="flex-1 bg-gray-200 py-4 rounded-2xl font-medium">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Driver Profile Modal -->
+  <div id="driver-profile-modal" class="modal">
+    <div class="modal-content bg-white rounded-3xl p-8 shadow-xl w-full max-w-2xl mx-4">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold" id="profile-driver-name"></h3>
+        <button onclick="hideDriverProfileModal()" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-6 mb-8">
+        <div>
+          <p class="text-sm text-gray-500">Truck</p>
+          <p class="font-medium" id="profile-truck"></p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500">Dispatch</p>
+          <p class="font-medium" id="profile-dispatch"></p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500">Company</p>
+          <p class="font-medium" id="profile-company"></p>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500">Total Points</p>
+          <p class="font-bold text-xl" id="profile-total-points"></p>
+        </div>
+      </div>
+
+      <h4 class="font-semibold mb-4">Points by Category</h4>
+      <div id="profile-category-points" class="grid grid-cols-2 gap-3 mb-8"></div>
+
+      <h4 class="font-semibold mb-4">Violation History</h4>
+      <div id="profile-violations" class="max-h-96 overflow-auto border rounded-2xl p-4 bg-gray-50"></div>
+
+      <div class="flex gap-4 mt-8">
+        <button onclick="showEditDriverModal()" class="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-medium">Edit Driver Info</button>
+        <button onclick="hideDriverProfileModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 rounded-2xl font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Driver Modal -->
+  <div id="edit-driver-modal" class="modal">
+    <div class="modal-content bg-white rounded-3xl p-8 shadow-xl w-full max-w-md mx-4">
+      <h3 class="text-2xl font-bold mb-6">Edit Driver Info</h3>
+      <div class="space-y-6">
+        <div>
+          <label class="block text-sm font-medium mb-2">Truck Number</label>
+          <input type="text" id="edit-truck" class="w-full border rounded-xl px-4 py-3">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Dispatch</label>
+          <input type="text" id="edit-dispatch-search" placeholder="Search dispatch..." 
+                 class="w-full border rounded-xl px-4 py-3" onkeyup="filterDispatchSuggestionsForEdit()">
+          <div id="edit-dispatch-suggestions" class="hidden border rounded-xl mt-1 bg-white shadow-lg max-h-60 overflow-auto"></div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-2">Company</label>
+          <input type="text" id="edit-company" class="w-full border rounded-xl px-4 py-3">
+        </div>
+      </div>
+      <div class="flex gap-4 mt-8">
+        <button onclick="saveDriverEdit()" class="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-medium">Save Changes</button>
+        <button onclick="hideEditDriverModal()" class="flex-1 bg-gray-200 py-4 rounded-2xl font-medium">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let violations = [];
+    let driversData = [
+      { id: 1, name: "Ali Krelvit", truck: "888", dispatch: "Dispatch A", company: "Fast Trans LLC", categoryPoints: {} },
+      { id: 2, name: "Ramazon Ergashev", truck: "808", dispatch: "Dispatch B", company: "Speed Logistics", categoryPoints: {} },
+      { id: 3, name: "Dilshod Sadulloev", truck: "832", dispatch: "Dispatch A", company: "Fast Trans LLC", categoryPoints: {} },
+      { id: 4, name: "Laziz Turaev", truck: "814", dispatch: "Dispatch C", company: "Elite Haul", categoryPoints: {} },
+    ];
+
+    let selectedDriverForViolation = null;
+    let currentEditingDriver = null;
+
+    function getTotalPoints(driver) {
+      return Object.values(driver.categoryPoints || {}).reduce((sum, val) => sum + val, 0);
+    }
+
+    function updatePointsPreview() {
+      const base = parseInt(document.getElementById('points').value) || 0;
+      const isInspection = document.getElementById('inspection').value === 'yes';
+      document.getElementById('final-points').value = isInspection ? base * 3 : base;
+    }
+
+    function filterDriverSuggestions() {
+      const query = document.getElementById('driver-search').value.toLowerCase().trim();
+      const container = document.getElementById('driver-suggestions');
+      container.innerHTML = '';
+      container.classList.toggle('hidden', !query);
+
+      const filtered = driversData.filter(d => d.name.toLowerCase().includes(query));
+      filtered.forEach(driver => {
+        const div = document.createElement('div');
+        div.className = "px-4 py-3 hover:bg-gray-100 cursor-pointer border-b last:border-none";
+        div.textContent = driver.name;
+        div.onclick = () => {
+          selectDriver(driver);
+          container.classList.add('hidden');
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function selectDriver(driver) {
+      selectedDriverForViolation = driver;
+      document.getElementById('driver-search').value = driver.name;
+      document.getElementById('truck').value = driver.truck;
+      document.getElementById('dispatch').value = driver.dispatch;
+      document.getElementById('company').value = driver.company;
+    }
+
+    function filterViolationSuggestions() {
+      const query = document.getElementById('violation-search').value.toLowerCase().trim();
+      const container = document.getElementById('violation-suggestions');
+      container.innerHTML = '';
+      container.classList.toggle('hidden', !query);
+
+      violations.forEach((v, i) => {
+        if (v.driver.toLowerCase().includes(query) || (v.id && v.id.toLowerCase().includes(query))) {
+          const div = document.createElement('div');
+          div.className = "px-4 py-3 hover:bg-gray-100 cursor-pointer border-b last:border-none";
+          div.textContent = `${v.id} - ${v.driver} (${v.points} pts)`;
+          div.onclick = () => {
+            document.getElementById('violation-search').value = `${v.id} - ${v.driver}`;
+            window.selectedViolationIndex = i;
+            container.classList.add('hidden');
+          };
+          container.appendChild(div);
+        }
+      });
+    }
+
+    function clearErrorClasses() {
+      const inputs = document.querySelectorAll('#violation-form input, #violation-form textarea, #violation-form select');
+      inputs.forEach(input => input.classList.remove('input-error'));
+    }
+
+    function validateViolationForm() {
+      clearErrorClasses();
+      let isValid = true;
+
+      const driverSearch = document.getElementById('driver-search');
+      const truck = document.getElementById('truck');
+      const dispatch = document.getElementById('dispatch');
+      const company = document.getElementById('company');
+      const description = document.getElementById('description');
+
+      if (!selectedDriverForViolation || !driverSearch.value.trim()) {
+        driverSearch.classList.add('input-error');
+        isValid = false;
+      }
+      if (!truck.value.trim()) { truck.classList.add('input-error'); isValid = false; }
+      if (!dispatch.value.trim()) { dispatch.classList.add('input-error'); isValid = false; }
+      if (!company.value.trim()) { company.classList.add('input-error'); isValid = false; }
+      if (!description.value.trim()) { description.classList.add('input-error'); isValid = false; }
+
+      if (!isValid) alert("Please fill all required fields marked with *");
+      return isValid;
+    }
+
+    function submitViolation(e) {
+      e.preventDefault();
+      if (!validateViolationForm()) return;
+
+      const finalPoints = parseInt(document.getElementById('final-points').value);
+      const category = document.getElementById('category').value;
+
+      const newViolation = {
+        id: "SFT-" + String(1000 + Math.floor(Math.random() * 900)).padStart(3, '0'),
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        driver: selectedDriverForViolation.name,
+        truck: document.getElementById('truck').value,
+        dispatch: document.getElementById('dispatch').value,
+        company: document.getElementById('company').value,
+        category: category,
+        description: document.getElementById('description').value.trim(),
+        points: finalPoints,
+        inspection: document.getElementById('inspection').value === 'yes',
+        history: [{
+          date: new Date().toLocaleString(),
+          action: "Violation Recorded",
+          details: `Initial points: ${finalPoints}`,
+          pointsChange: finalPoints
+        }]
+      };
+
+      violations.unshift(newViolation);
+
+      if (!selectedDriverForViolation.categoryPoints) selectedDriverForViolation.categoryPoints = {};
+      selectedDriverForViolation.categoryPoints[category] = (selectedDriverForViolation.categoryPoints[category] || 0) + finalPoints;
+
+      renderAllViolations();
+      renderDrivers();
+      
+      alert(`✅ Violation recorded!\nDriver: ${newViolation.driver}\nPoints: ${finalPoints}`);
+      
+      e.target.reset();
+      document.getElementById('final-points').value = '10';
+      selectedDriverForViolation = null;
+      document.getElementById('driver-search').value = '';
+    }
+
+    function applyCorrection() {
+      if (typeof window.selectedViolationIndex === 'undefined') return alert("Please search and select a violation");
+      const index = window.selectedViolationIndex;
+      const reducePoints = parseInt(document.getElementById('corr-points').value) || 0;
+      if (reducePoints <= 0) return alert("Points must be > 0");
+
+      const violation = violations[index];
+      const driverName = violation.driver;
+      const driver = driversData.find(d => d.name === driverName);
+      const category = violation.category;
+
+      violation.points = Math.max(0, violation.points - reducePoints);
+
+      violation.history.push({
+        date: new Date().toLocaleString(),
+        action: "Correction Applied",
+        details: document.getElementById('action-type').value + ": " + (document.getElementById('corr-desc').value || 'No description'),
+        pointsChange: -reducePoints
+      });
+
+      // Also reduce from driver's category points
+      if (driver && driver.categoryPoints && driver.categoryPoints[category]) {
+        driver.categoryPoints[category] = Math.max(0, driver.categoryPoints[category] - reducePoints);
+        if (driver.categoryPoints[category] === 0) delete driver.categoryPoints[category];
+      }
+
+      renderAllViolations();
+      renderDrivers();
+      
+      alert(`✅ Correction applied to ${violation.driver} (-${reducePoints} points)`);
+      
+      document.getElementById('violation-search').value = '';
+      document.getElementById('corr-desc').value = '';
+      document.getElementById('corr-points').value = '5';
+      delete window.selectedViolationIndex;
+    }
+
+    function renderAllViolations() {
+      const tbody = document.getElementById('all-violations-body');
+      tbody.innerHTML = '';
+
+      violations.forEach((v, index) => {
+        const row = document.createElement('tr');
+        row.className = `hover:bg-gray-50 cursor-pointer`;
+        row.onclick = () => toggleHistory(index);
+        row.innerHTML = `
+          <td class="p-5 text-center"><i class="fas fa-chevron-down text-gray-400"></i></td>
+          <td class="p-5 font-mono text-sm">${v.id}</td>
+          <td class="p-5">${v.date}</td>
+          <td class="p-5 font-medium">${v.driver}</td>
+          <td class="p-5">${v.truck}</td>
+          <td class="p-5">${v.dispatch}</td>
+          <td class="p-5">${v.company}</td>
+          <td class="p-5">${v.category}</td>
+          <td class="p-5 font-bold ${v.points > 30 ? 'text-red-600' : 'text-orange-600'}">${v.points} pts</td>
+          <td class="p-5">
+            <button onclick="event.stopImmediatePropagation(); deleteViolation(${index});" class="text-red-500 hover:text-red-700">
+              <i class="fas fa-trash"></i>
+            </button>
+          </td>
+        `;
+
+        const historyRow = document.createElement('tr');
+        historyRow.className = `history-row bg-gray-50`;
+        historyRow.id = `history-${index}`;
+        historyRow.innerHTML = `
+          <td colspan="10" class="p-0">
+            <div class="px-8 py-4 border-t">
+              <h4 class="font-medium mb-3">Description: <span class="font-normal text-gray-600">${v.description}</span></h4>
+              <h4 class="font-medium mb-3">History</h4>
+              <div class="space-y-3 text-sm" id="history-content-${index}"></div>
+            </div>
+          </td>`;
+
+        tbody.appendChild(row);
+        tbody.appendChild(historyRow);
+      });
+    }
+
+    function toggleHistory(index) {
+      const row = document.getElementById(`history-${index}`);
+      row.style.display = row.style.display === 'table-row' ? 'none' : 'table-row';
+      if (row.style.display === 'table-row') renderHistoryContent(index);
+    }
+
+    function renderHistoryContent(index) {
+      const container = document.getElementById(`history-content-${index}`);
+      container.innerHTML = '';
+      violations[index].history.forEach(h => {
+        const div = document.createElement('div');
+        div.className = "flex justify-between bg-white p-3 rounded-xl border";
+        div.innerHTML = `
+          <div>
+            <span class="font-medium">${h.action}</span><br>
+            <span class="text-gray-500 text-xs">${h.date}</span><br>
+            <span class="text-gray-600">${h.details}</span>
+          </div>
+          <div class="font-mono ${h.pointsChange > 0 ? 'text-red-600' : 'text-green-600'}">
+            ${h.pointsChange > 0 ? '+' : ''}${h.pointsChange}
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function deleteViolation(index) {
+      if (confirm("Delete violation?")) {
+        violations.splice(index, 1);
+        renderAllViolations();
+        renderDrivers();
+      }
+    }
+
+    function showAddDriverModal() {
+      document.getElementById('add-driver-modal').style.display = 'flex';
+      clearAddDriverForm();
+    }
+
+    function hideAddDriverModal() {
+      document.getElementById('add-driver-modal').style.display = 'none';
+      clearAddDriverForm();
+    }
+
+    function clearAddDriverForm() {
+      document.getElementById('new-driver-name').value = '';
+      document.getElementById('new-truck').value = '';
+      document.getElementById('new-dispatch-search').value = '';
+      document.getElementById('new-company').value = '';
+    }
+
+    function filterDispatchSuggestionsForAdd() {
+      const query = document.getElementById('new-dispatch-search').value.toLowerCase().trim();
+      const container = document.getElementById('new-dispatch-suggestions');
+      container.innerHTML = '';
+      container.classList.toggle('hidden', !query);
+
+      // Simple static suggestions
+      const suggestions = ["Dispatch A", "Dispatch B", "Dispatch C"];
+      const filtered = suggestions.filter(d => d.toLowerCase().includes(query));
+      filtered.forEach(disp => {
+        const div = document.createElement('div');
+        div.className = "px-4 py-3 hover:bg-gray-100 cursor-pointer border-b last:border-none";
+        div.textContent = disp;
+        div.onclick = () => {
+          document.getElementById('new-dispatch-search').value = disp;
+          container.classList.add('hidden');
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function addNewDriver() {
+      const name = document.getElementById('new-driver-name').value.trim();
+      if (!name) return alert("Driver name is required");
+
+      const newDriver = {
+        id: Date.now(),
+        name: name,
+        truck: document.getElementById('new-truck').value || '-',
+        dispatch: document.getElementById('new-dispatch-search').value || 'Unassigned',
+        company: document.getElementById('new-company').value || 'Unknown',
+        categoryPoints: {}
+      };
+
+      driversData.push(newDriver);
+      renderDrivers();
+      hideAddDriverModal();
+      alert("Driver added successfully!");
+    }
+
+    function showDriverProfile(driver) {
+      currentEditingDriver = driver;
+      document.getElementById('profile-driver-name').textContent = driver.name;
+      document.getElementById('profile-truck').textContent = driver.truck;
+      document.getElementById('profile-dispatch').textContent = driver.dispatch;
+      document.getElementById('profile-company').textContent = driver.company;
+
+      const total = getTotalPoints(driver);
+      document.getElementById('profile-total-points').innerHTML = `
+        <span class="${total > 40 ? 'score-high' : total > 25 ? 'score-med' : 'score-low'} px-4 py-1 rounded-full text-sm">
+          ${total} pts
+        </span>
+      `;
+
+      const catContainer = document.getElementById('profile-category-points');
+      catContainer.innerHTML = '';
+      const categories = Object.keys(driver.categoryPoints || {});
+      if (categories.length === 0) {
+        catContainer.innerHTML = `<p class="col-span-2 text-gray-500 text-center py-4">No points yet</p>`;
+      } else {
+        categories.forEach(cat => {
+          const div = document.createElement('div');
+          div.className = "bg-gray-50 p-3 rounded-2xl";
+          div.innerHTML = `<p class="text-sm text-gray-500">${cat}</p><p class="font-bold">${driver.categoryPoints[cat]} pts</p>`;
+          catContainer.appendChild(div);
+        });
+      }
+
+      const violationsContainer = document.getElementById('profile-violations');
+      violationsContainer.innerHTML = '';
+      const driverViolations = violations.filter(v => v.driver === driver.name);
+
+      if (driverViolations.length === 0) {
+        violationsContainer.innerHTML = `<p class="text-gray-500 text-center py-8">No violations recorded yet.</p>`;
+      } else {
+        driverViolations.forEach(v => {
+          const div = document.createElement('div');
+          div.className = "bg-white p-4 rounded-2xl border mb-3";
+          div.innerHTML = `
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="font-medium">${v.id} - ${v.category}</div>
+                <div class="text-sm text-gray-500">${v.date}</div>
+                <div class="text-sm mt-1">${v.description}</div>
+              </div>
+              <div class="font-bold text-red-600">${v.points} pts</div>
+            </div>
+          `;
+          violationsContainer.appendChild(div);
+        });
+      }
+
+      document.getElementById('driver-profile-modal').style.display = 'flex';
+    }
+
+    function hideDriverProfileModal() {
+      document.getElementById('driver-profile-modal').style.display = 'none';
+    }
+
+    function showEditDriverModal() {
+      if (!currentEditingDriver) return;
+      hideDriverProfileModal();
+      document.getElementById('edit-truck').value = currentEditingDriver.truck;
+      document.getElementById('edit-dispatch-search').value = currentEditingDriver.dispatch;
+      document.getElementById('edit-company').value = currentEditingDriver.company;
+      document.getElementById('edit-driver-modal').style.display = 'flex';
+    }
+
+    function hideEditDriverModal() {
+      document.getElementById('edit-driver-modal').style.display = 'none';
+    }
+
+    function filterDispatchSuggestionsForEdit() {
+      const query = document.getElementById('edit-dispatch-search').value.toLowerCase().trim();
+      const container = document.getElementById('edit-dispatch-suggestions');
+      container.innerHTML = '';
+      container.classList.toggle('hidden', !query);
+
+      const suggestions = ["Dispatch A", "Dispatch B", "Dispatch C"];
+      const filtered = suggestions.filter(d => d.toLowerCase().includes(query));
+      filtered.forEach(disp => {
+        const div = document.createElement('div');
+        div.className = "px-4 py-3 hover:bg-gray-100 cursor-pointer border-b last:border-none";
+        div.textContent = disp;
+        div.onclick = () => {
+          document.getElementById('edit-dispatch-search').value = disp;
+          container.classList.add('hidden');
+        };
+        container.appendChild(div);
+      });
+    }
+
+    function saveDriverEdit() {
+      if (!currentEditingDriver) return;
+      currentEditingDriver.truck = document.getElementById('edit-truck').value || currentEditingDriver.truck;
+      currentEditingDriver.dispatch = document.getElementById('edit-dispatch-search').value || currentEditingDriver.dispatch;
+      currentEditingDriver.company = document.getElementById('edit-company').value || currentEditingDriver.company;
+
+      renderDrivers();
+      hideEditDriverModal();
+      showDriverProfile(currentEditingDriver);
+      alert("Driver information updated successfully!");
+    }
+
+    function renderDrivers() {
+      const tbody = document.getElementById('drivers-body');
+      tbody.innerHTML = '';
+
+      driversData.forEach(driver => {
+        const total = getTotalPoints(driver);
+        const row = document.createElement('tr');
+        row.className = "hover:bg-gray-50 cursor-pointer";
+        row.onclick = () => showDriverProfile(driver);
+        row.innerHTML = `
+          <td class="p-5 font-medium">${driver.name}</td>
+          <td class="p-5">${driver.truck}</td>
+          <td class="p-5">${driver.dispatch}</td>
+          <td class="p-5">${driver.company}</td>
+          <td class="p-5 font-bold">
+            <span class="${total > 40 ? 'score-high' : total > 25 ? 'score-med' : 'score-low'} px-4 py-1 rounded-full text-sm">
+              ${total}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    window.onload = () => {
+      renderAllViolations();
+      renderDrivers();
+      showPage('dashboard');
+    };
+
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('page-active'));
+      const page = document.getElementById(pageId);
+      if (page) page.classList.add('page-active');
+      
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-active'));
+      const btn = document.getElementById('btn-' + pageId);
+      if (btn) btn.classList.add('nav-active');
+    }
+  </script>
+</body>
+</html>

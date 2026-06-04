@@ -32,11 +32,6 @@
           <button onclick="showPage('drivers')" class="nav-btn px-5 py-2 rounded-lg text-sm font-medium" id="btn-drivers">Drivers List</button>
           <button onclick="showPage('dispatch')" class="nav-btn px-5 py-2 rounded-lg text-sm font-medium" id="btn-dispatch">Dispatch</button>
         </div>
-      </div>
-      <button onclick="alert('Logged in as Safety Team')" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-sm font-medium">
-        Safety Login
-      </button>
-    </div>
   </nav>
 
   <!-- ==================== DASHBOARD PAGE (EMPTY FOR NOW) ==================== -->
@@ -214,32 +209,12 @@
   </div>
 
   <!-- ==================== DISPATCH PAGE ==================== -->
-  <div id="dispatch" class="page max-w-7xl mx-auto px-6 py-8">
-    <h2 class="text-3xl font-bold mb-6">Dispatch Overview</h2>
-    
-    <div class="mb-6">
-      <label class="block text-sm font-medium mb-2">Select Dispatch</label>
-      <select id="dispatch-filter" onchange="renderDispatchDrivers()" class="w-full max-w-xs border rounded-xl px-4 py-3">
-      </select>
+  <div id="dashboard" class="page max-w-7xl mx-auto px-6 py-8">
+    <h2 class="text-3xl font-bold mb-8">Dispatch</h2>
+    <div class="bg-white p-8 rounded-3xl shadow text-center text-gray-500 py-20">
+      Dashboard content will be added later...
     </div>
-
-    <div class="bg-white rounded-3xl shadow overflow-hidden">
-      <table class="w-full">
-        <thead class="bg-gray-50">
-          <tr>
-            <th class="p-5 text-left">Driver</th>
-            <th class="p-5 text-left">Truck</th>
-            <th class="p-5 text-left">Company</th>
-            <th class="p-5 text-left font-bold">TOTAL POINTS</th>
-          </tr>
-        </thead>
-        <tbody id="dispatch-drivers-body" class="divide-y"></tbody>
-      </table>
-    </div>
-
-    <div id="dispatch-total" class="mt-8 bg-white p-6 rounded-3xl shadow text-center text-2xl font-bold"></div>
   </div>
-
   <!-- Add Driver Modal -->
   <div id="add-driver-modal" class="modal">
     <div class="modal-content bg-white rounded-3xl p-8 shadow-xl">
